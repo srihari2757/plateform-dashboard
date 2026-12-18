@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a22">
+  <title>Plateform — Sheet quality control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101a22;
+      --panel: #17252e;
+      --panel-2: #1c2b34;
+      --line: rgba(209, 229, 228, .1);
+      --text: #f0f5f2;
+      --muted: #91a5a7;
+      --teal: #62ddc1;
+      --teal-dark: #193d3b;
+      --amber: #f3bb72;
+      --red: #ff847b;
+      --mono: "DM Mono", monospace;
+      --sans: "DM Sans", sans-serif;
+      --display: "Manrope", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body { margin: 0; color: var(--text); font-family: var(--sans); background: var(--bg); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .intro {
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 28px clamp(22px, 6vw, 88px) 25px;
+      background:
+        radial-gradient(ellipse at 74% 44%, rgba(67, 159, 143, .16), transparent 36%),
+        radial-gradient(ellipse at 91% 100%, rgba(235, 172, 101, .09), transparent 33%),
+        var(--bg);
+    }
+    .intro::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+      background-image: linear-gradient(rgba(196, 224, 218, .075) 1px, transparent 1px), linear-gradient(90deg, rgba(196, 224, 218, .075) 1px, transparent 1px);
+      background-size: 58px 58px; mask-image: linear-gradient(90deg, transparent, #000 65%);
+    }
+    .intro-nav, .intro-footer { z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; gap: 11px; align-items: center; font: 800 17px var(--display); letter-spacing: -.05em; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid rgba(98, 221, 193, .46); border-radius: 9px; color: var(--teal); background: rgba(98, 221, 193, .08); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .eyebrow { color: var(--teal); font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+    .intro-nav .eyebrow { color: var(--muted); }
+    .intro-content { z-index: 1; width: min(1190px, 100%); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .75fr); gap: clamp(35px, 7vw, 100px); align-items: center; padding: 70px 0; }
+    .intro-copy { max-width: 670px; }
+    h1 { margin: 22px 0 20px; font: 600 clamp(48px, 7vw, 91px)/1.01 var(--display); letter-spacing: -.075em; }
+    h1 span { color: var(--teal); }
+    .intro-copy > p { max-width: 555px; color: #a8b8b8; font-size: 16px; line-height: 1.8; }
+    .intro-actions { margin-top: 37px; display: flex; align-items: center; gap: 19px; }
+    .primary-btn { min-height: 50px; border: 0; border-radius: 7px; padding: 0 20px; color: #10211f; background: var(--teal); font-weight: 700; cursor: pointer; transition: transform .18s, filter .18s; }
+    .primary-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .intro-actions small { color: var(--muted); font: 11px var(--mono); }
+    .intro-visual { position: relative; min-height: 380px; display: grid; place-items: center; }
+    .orbit { position: absolute; border: 1px solid rgba(98, 221, 193, .15); border-radius: 50%; }
+    .orbit.one { width: 300px; height: 300px; }
+    .orbit.two { width: 390px; height: 390px; border-color: rgba(98, 221, 193, .08); }
+    .orbit::after { content: ""; position: absolute; top: 50%; left: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 15px var(--teal); }
+    .sheet-art { width: min(290px, 70vw); aspect-ratio: 1.2; position: relative; display: grid; place-items: center; transform: perspective(650px) rotateY(-23deg) rotateX(12deg) rotateZ(-8deg); border: 1px solid rgba(126, 238, 214, .42); border-radius: 4px; background: linear-gradient(140deg, rgba(98, 221, 193, .19), rgba(98, 221, 193, .035) 68%); box-shadow: 22px 30px 70px rgba(0, 0, 0, .28), inset 0 0 35px rgba(98, 221, 193, .06); }
+    .sheet-art::before { content: ""; position: absolute; inset: 14px; border: 1px dashed rgba(125, 216, 199, .26); }
+    .sheet-label { position: absolute; top: 28px; left: 30px; color: rgba(183, 238, 223, .65); font: 10px var(--mono); letter-spacing: .1em; }
+    .sheet-cross { color: var(--teal); font: 300 90px/1 var(--sans); opacity: .85; }
+    .measure { position: absolute; color: var(--teal); font: 10px var(--mono); letter-spacing: .05em; }
+    .measure.top { top: -25px; left: 38%; }
+    .measure.side { right: -54px; top: 52%; transform: rotate(90deg); }
+    .float-tag { position: absolute; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; color: #bfd0cc; background: #19272f; font: 10px var(--mono); box-shadow: 0 10px 30px #0b1115; }
+    .float-tag b { color: var(--teal); font-weight: 500; }
+    .tag-one { top: 65px; right: 0; }
+    .tag-two { bottom: 60px; left: -5px; }
+    .intro-footer { color: #728587; font: 10px var(--mono); letter-spacing: .06em; }
+    .intro-footer .live-note { display: flex; align-items: center; gap: 8px; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 9px rgba(98, 221, 193, .65); }
+
+    .app { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); background: #111c24; }
+    .sidebar { min-height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--line); padding: 25px 17px 19px; background: #131f27; }
+    .sidebar .brand { padding: 0 9px 33px; }
+    .nav-label { padding: 0 11px; color: #607578; font: 10px var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 11px; margin: 9px 0 25px; border: 1px solid rgba(98, 221, 193, .13); border-radius: 6px; padding: 12px 11px; color: var(--teal); background: rgba(98, 221, 193, .07); text-align: left; }
+    .nav-item svg { width: 16px; height: 16px; }
+    .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line); padding: 17px 10px 0; color: #73898a; font-size: 11px; line-height: 1.7; }
+    .connection { display: flex; gap: 8px; align-items: center; margin-bottom: 5px; color: #bbceca; font-size: 12px; }
+    .workspace { min-width: 0; }
+    .topbar { height: 70px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 0 clamp(20px, 4vw, 54px); }
+    .breadcrumb { color: #788e90; font-size: 12px; }
+    .breadcrumb b { color: #dce8e4; font-weight: 500; }
+    .top-meta { display: flex; align-items: center; gap: 15px; color: var(--muted); font: 10px var(--mono); }
+    .time-now { color: #c6d4d0; }
+    .main { width: min(1200px, 100%); margin: 0 auto; padding: 39px clamp(20px, 4vw, 54px) 55px; }
+    .page-heading { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; margin-bottom: 27px; }
+    .page-heading h2 { margin: 8px 0 5px; font: 600 30px var(--display); letter-spacing: -.045em; }
+    .page-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+    .device-chip { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 5px; padding: 9px 11px; color: #97aaa9; font: 10px var(--mono); white-space: nowrap; }
+    .device-chip .live-dot { width: 6px; height: 6px; }
+    .lookup-card { display: flex; justify-content: space-between; align-items: center; gap: 25px; margin-bottom: 22px; border: 1px solid rgba(98, 221, 193, .14); border-radius: 9px; padding: 20px 23px; background: linear-gradient(110deg, rgba(98, 221, 193, .08), rgba(98, 221, 193, .025) 55%, rgba(28, 43, 52, .45)); }
+    .lookup-copy { max-width: 430px; }
+    .lookup-copy h3 { margin: 0 0 6px; font: 600 16px var(--display); }
+    .lookup-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .lookup-form { display: flex; gap: 8px; align-items: flex-end; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: #8ea3a3; font: 10px var(--mono); letter-spacing: .04em; }
+    .field input { width: 150px; height: 41px; border: 1px solid #35464c; border-radius: 5px; padding: 0 11px; outline: 0; color: var(--text); background: #111c24; font: 13px var(--mono); }
+    .field input:focus { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(98, 221, 193, .1); }
+    .lookup-form .primary-btn { min-height: 41px; padding: 0 15px; font-size: 12px; }
+    .error { min-height: 15px; margin-top: 5px; color: var(--red); font-size: 11px; }
+    .status-banner { display: flex; align-items: center; gap: 11px; margin-bottom: 19px; border: 1px solid var(--line); border-radius: 7px; padding: 12px 15px; background: rgba(255,255,255,.018); color: #a8b9b8; font-size: 12px; }
+    .status-banner strong { color: #e2eeea; font-weight: 600; }
+    .status-banner .status-mark { width: 22px; height: 22px; display: grid; flex: 0 0 22px; place-items: center; border-radius: 50%; color: var(--amber); background: rgba(243, 187, 114, .11); font: 12px var(--mono); }
+    .status-banner.pass { border-color: rgba(98, 221, 193, .2); }
+    .status-banner.pass .status-mark { color: var(--teal); background: rgba(98, 221, 193, .13); }
+    .status-banner.fail { border-color: rgba(255, 132, 123, .24); }
+    .status-banner.fail .status-mark { color: var(--red); background: rgba(255, 132, 123, .12); }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .stat-card, .detail-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    .stat-card { min-height: 134px; padding: 16px 17px 14px; }
+    .stat-head { display: flex; justify-content: space-between; color: #8ca09f; font-size: 11px; }
+    .stat-icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; color: var(--teal); background: rgba(98, 221, 193, .08); }
+    .stat-icon svg { width: 14px; height: 14px; }
+    .stat-value { margin-top: 19px; font: 500 26px var(--mono); letter-spacing: -.05em; }
+    .stat-unit { margin-left: 4px; color: #8ea4a3; font-size: 12px; }
+    .stat-foot { margin-top: 5px; color: #728888; font-size: 10px; }
+    .details-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(250px, .85fr); gap: 13px; margin-top: 14px; }
+    .detail-card { min-height: 230px; padding: 19px 20px; }
+    .card-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .card-heading h3 { margin: 0; font: 600 13px var(--display); }
+    .card-heading span { color: #809596; font: 10px var(--mono); }
+    .spec-row { display: flex; justify-content: space-between; gap: 15px; border-top: 1px solid rgba(209, 229, 228, .07); padding: 11px 0; color: #8fa3a2; font-size: 11px; }
+    .spec-row b { color: #e3ebe7; font: 11px var(--mono); text-align: right; }
+    .range-track { position: relative; height: 9px; margin: 30px 7px 25px; border-radius: 8px; background: linear-gradient(90deg, rgba(255, 132, 123, .56), rgba(98, 221, 193, .66) 10%, rgba(98, 221, 193, .66) 90%, rgba(255, 132, 123, .56)); }
+    .range-track::before, .range-track::after { content: ""; position: absolute; top: -5px; height: 19px; border-left: 1px dashed rgba(231, 244, 238, .54); }
+    .range-track::before { left: 10%; }
+    .range-track::after { right: 10%; }
+    .range-marker { position: absolute; top: -6px; left: 50%; z-index: 1; width: 3px; height: 21px; border-radius: 3px; background: #eaf5ee; box-shadow: 0 0 8px rgba(235, 255, 249, .7); transform: translateX(-50%); transition: left .3s; }
+    .range-labels { display: flex; justify-content: space-between; color: #7e9695; font: 10px var(--mono); }
+    .range-labels .target { color: var(--teal); }
+    .range-note { margin-top: 18px; color: #8da1a1; font-size: 11px; line-height: 1.55; }
+    .activity { margin-top: 14px; }
+    .activity .card-heading { margin-bottom: 13px; }
+    .activity-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; border-top: 1px solid rgba(209, 229, 228, .07); padding: 11px 0; color: #a8b9b6; font-size: 11px; }
+    .activity-row .bullet { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+    .activity-row time { color: #708687; font: 10px var(--mono); }
+    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 5; max-width: min(420px, calc(100vw - 44px)); border: 1px solid rgba(255, 132, 123, .3); border-radius: 6px; padding: 12px 15px; color: #f4c4bf; background: #2a2527; font-size: 12px; box-shadow: 0 10px 35px rgba(0,0,0,.3); }
+
+    @media (max-width: 940px) {
+      .intro-content { grid-template-columns: 1fr .75fr; gap: 20px; }
+      .intro-visual { transform: scale(.85); }
+      .app { grid-template-columns: 66px minmax(0, 1fr); }
+      .sidebar { align-items: center; padding: 22px 10px; }
+      .sidebar .brand { padding: 0 0 33px; }
+      .sidebar .brand-name, .nav-label, .nav-item span, .sidebar-bottom { display: none; }
+      .nav-item { justify-content: center; width: 44px; margin: 0; padding: 12px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 650px) {
+      .intro { padding: 21px 22px 18px; }
+      .intro-content { grid-template-columns: 1fr; gap: 0; padding: 65px 0 34px; }
+      .intro-copy > p { font-size: 14px; }
+      .intro-visual { min-height: 260px; margin-top: 20px; transform: scale(.72); }
+      .orbit.one { width: 280px; height: 280px; }
+      .orbit.two { width: 350px; height: 350px; }
+      .intro-footer { font-size: 8px; }
+      .topbar { height: 59px; padding: 0 16px; }
+      .top-meta .time-now { display: none; }
+      .main { padding: 28px 15px 38px; }
+      .page-heading { align-items: flex-start; flex-direction: column; }
+      .page-heading h2 { font-size: 26px; }
+      .lookup-card { align-items: flex-start; flex-direction: column; padding: 17px; }
+      .lookup-form { width: 100%; }
+      .field { flex: 1; }
+      .field input { width: 100%; }
+      .lookup-form .primary-btn { padding: 0 11px; }
+      .stats { gap: 9px; }
+      .stat-card { min-height: 120px; padding: 13px; }
+      .stat-value { font-size: 22px; }
+      .details-grid { grid-template-columns: 1fr; }
+      .device-chip { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <section class="intro" id="intro">
+    <header class="intro-nav">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.5"/><path d="m8 9.5 4-2.2 4 2.2v5l-4 2.2-4-2.2v-5Z" stroke="currentColor" stroke-width="1.5"/></svg>
+        </span>
+        <span>plateform</span>
+      </div>
+      <span class="eyebrow">Precision, made visible</span>
+    </header>
+    <div class="intro-content">
+      <div class="intro-copy">
+        <div class="eyebrow">Sheet quality control · 01 / Overview</div>
+        <h1>Every sheet.<br><span>In spec.</span></h1>
+        <p>One clear view of every sheet on your line. Enter a sheet number to see its assigned dimensions and target thickness, then compare the ESP measurement against a ±2 mm tolerance — as it arrives.</p>
+        <div class="intro-actions">
+          <button class="primary-btn" id="start-btn">Open quality dashboard <span aria-hidden="true">→</span></button>
+          <small>LIVE MEASUREMENTS · ESP32 READY</small>
+        </div>
+      </div>
+      <div class="intro-visual" aria-hidden="true">
+        <div class="orbit one"></div><div class="orbit two"></div>
+        <div class="sheet-art">
+          <span class="sheet-label">PLATEFORM / QC-01</span>
+          <span class="sheet-cross">+</span>
+          <span class="measure top">1200 mm</span><span class="measure side">600 mm</span>
+        </div>
+        <div class="float-tag tag-one">THICKNESS <b>· 8.0 mm</b></div>
+        <div class="float-tag tag-two"><b>✓</b> WITHIN TOLERANCE</div>
+      </div>
+    </div>
+    <footer class="intro-footer">
+      <span>BUILT FOR THE FLOOR. DESIGNED FOR CLARITY.</span>
+      <span class="live-note"><i class="live-dot"></i> DEVICE CONNECTION READY</span>
+    </footer>
+  </section>
+
+  <section class="app hidden" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.5"/><path d="m8 9.5 4-2.2 4 2.2v5l-4 2.2-4-2.2v-5Z" stroke="currentColor" stroke-width="1.5"/></svg>
+        </span>
+        <span class="brand-name">plateform</span>
+      </div>
+      <div class="nav-label">Quality control</div>
+      <div class="nav-item" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>Sheet inspection</span>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="connection"><i class="live-dot"></i><span id="side-connection">Connecting</span></div>
+        ESP32 data link<br>Polling every 2 seconds
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb">Quality control <span aria-hidden="true">/</span> <b>Sheet inspection</b></div>
+        <div class="top-meta"><span class="live-dot"></span><span id="connection-label">CONNECTING</span><span class="time-now mono" id="clock"></span></div>
+      </header>
+      <main class="main">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">Inspection station · QC-01</div>
+            <h2>Sheet inspection</h2>
+            <p>Look up a sheet and check its latest measurement against the assigned spec.</p>
+          </div>
+          <div class="device-chip"><i class="live-dot"></i><span>ESP32 · <span id="device-state">AWAITING SHEET</span></span></div>
+        </div>
+
+        <section class="lookup-card" aria-labelledby="lookup-title">
+          <div class="lookup-copy">
+            <h3 id="lookup-title">Which sheet are we checking?</h3>
+            <p>Enter the unique sheet number. Its target thickness and dimensions are assigned from your spec list.</p>
+          </div>
+          <form class="lookup-form" id="lookup-form">
+            <div class="field">
+              <label for="sheet-number">SHEET NUMBER</label>
+              <input id="sheet-number" name="sheetNumber" inputmode="numeric" pattern="[0-9]+" placeholder="e.g. 4 or 13" required>
+              <div class="error" id="lookup-error" aria-live="polite"></div>
+            </div>
+            <button type="submit" class="primary-btn">Inspect sheet <span aria-hidden="true">→</span></button>
+          </form>
+        </section>
+
+        <div id="results" class="hidden">
+          <div class="status-banner" id="status-banner" aria-live="polite">
+            <span class="status-mark" id="status-mark">…</span>
+            <span id="status-message"><strong>Waiting for ESP32 measurement</strong> — selected sheet is ready for inspection.</span>
+          </div>
+          <section class="stats" aria-label="Sheet measurements">
+            <article class="stat-card">
+              <div class="stat-head"><span>Sheet length</span><span class="stat-icon" aria-hidden="true">↔</span></div>
+              <div class="stat-value"><span id="length-value">—</span><span class="stat-unit">mm</span></div>
+              <div class="stat-foot">Measured dimension</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span>Sheet breadth</span><span class="stat-icon" aria-hidden="true">↕</span></div>
+              <div class="stat-value"><span id="breadth-value">—</span><span class="stat-unit">mm</span></div>
+              <div class="stat-foot">Measured dimension</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span>Sheet area</span><span class="stat-icon" aria-hidden="true">□</span></div>
+              <div class="stat-value"><span id="area-value">—</span><span class="stat-unit">m²</span></div>
+              <div class="stat-foot">Calculated from dimensions</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span>Measured thickness</span><span class="stat-icon" aria-hidden="true">⟂</span></div>
+              <div class="stat-value"><span id="thickness-value">—</span><span class="stat-unit">mm</span></div>
+              <div class="stat-foot" id="thickness-foot">Awaiting device reading</div>
+            </article>
+          </section>
+          <div class="details-grid">
+            <article class="detail-card">
+              <div class="card-heading"><h3>Assigned sheet specification</h3><span id="spec-sheet" class="mono">SHEET —</span></div>
+              <div class="spec-row"><span>Target thickness</span><b id="target-value">—</b></div>
+              <div class="spec-row"><span>Acceptable range</span><b id="range-value">—</b></div>
+              <div class="spec-row"><span>Assigned dimensions</span><b id="assigned-dimensions">—</b></div>
+              <div class="range-track"><span class="range-marker" id="range-marker"></span></div>
+              <div class="range-labels"><span id="range-low">LOW</span><span class="target">TARGET <span id="range-target">—</span></span><span id="range-high">HIGH</span></div>
+              <p class="range-note">PASS when the measured thickness is within the assigned target ±2 mm. The tolerance limits are inclusive.</p>
+            </article>
+            <article class="detail-card activity">
+              <div class="card-heading"><h3>Measurement activity</h3><span id="updated-at">NO READING</span></div>
+              <div id="activity-list">
+                <div class="activity-row"><i class="bullet"></i><span>Waiting for a measurement from ESP32</span><time>—</time></div>
+              </div>
+              <div class="spec-row" style="margin-top:12px"><span>Measurement source</span><b id="reading-source">—</b></div>
+            </article>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { sheetNumber: null, spec: null, measurement: null, timer: null, specs: {} };
+
+    $("start-btn").addEventListener("click", async () => {
+      $("intro").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      await loadSpecs();
+      $("sheet-number").focus();
+    });
+
+    $("lookup-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      $("lookup-error").textContent = "";
+      const raw = $("sheet-number").value.trim();
+      if (!/^\d+$/.test(raw)) {
+        $("lookup-error").textContent = "Enter a whole-number sheet ID.";
+        return;
+      }
+      const spec = state.specs[raw];
+      if (!spec) {
+        $("lookup-error").textContent = `Sheet ${raw} has no assigned specification. Add it to the server's sheet list.`;
+        return;
+      }
+      state.sheetNumber = raw;
+      state.spec = spec;
+      state.measurement = null;
+      $("results").classList.remove("hidden");
+      renderSpec();
+      renderMeasurement(null);
+      if (state.timer) window.clearInterval(state.timer);
+      await fetchMeasurement();
+      state.timer = window.setInterval(fetchMeasurement, 2000);
+    });
+
+    async function loadSpecs() {
+      try {
+        const response = await fetch("/api/specs", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Specs unavailable (${response.status})`);
+        state.specs = await response.json();
+        $("connection-label").textContent = "SERVER CONNECTED";
+        $("side-connection").textContent = "Server connected";
+      } catch (error) {
+        $("connection-label").textContent = "SERVER OFFLINE";
+        $("side-connection").textContent = "Server offline";
+        showToast("Could not connect to the dashboard server. Refresh the page or check the deployment.");
+        $("lookup-error").textContent = "Dashboard server unavailable. Please try again.";
+      }
+    }
+
+    function renderSpec() {
+      const spec = state.spec;
+      const low = spec.targetThicknessMm - spec.toleranceMm;
+      const high = spec.targetThicknessMm + spec.toleranceMm;
+      $("spec-sheet").textContent = `SHEET ${state.sheetNumber.padStart(2, "0")}`;
+      $("target-value").textContent = `${format(spec.targetThicknessMm)} mm`;
+      $("range-value").textContent = `${format(low)} – ${format(high)} mm`;
+      $("assigned-dimensions").textContent = `${format(spec.lengthMm)} × ${format(spec.breadthMm)} mm`;
+      $("range-low").textContent = format(low);
+      $("range-high").textContent = format(high);
+      $("range-target").textContent = `${format(spec.targetThicknessMm)} mm`;
+      $("range-marker").style.left = "50%";
+      $("device-state").textContent = "AWAITING READING";
+    }
+
+    async function fetchMeasurement() {
+      if (!state.sheetNumber) return;
+      try {
+        const response = await fetch(`/api/measurements/${encodeURIComponent(state.sheetNumber)}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Measurement request failed (${response.status})`);
+        const measurement = await response.json();
+        if (JSON.stringify(measurement) !== JSON.stringify(state.measurement)) {
+          state.measurement = measurement;
+          renderMeasurement(measurement);
+        }
+      } catch (error) {
+        showToast("The measurement server is not responding. The dashboard will keep trying.");
+      }
+    }
+
+    function renderMeasurement(measurement) {
+      const spec = state.spec;
+      if (!measurement) {
+        $("length-value").textContent = "—";
+        $("breadth-value").textContent = "—";
+        $("area-value").textContent = "—";
+        $("thickness-value").textContent = "—";
+        $("thickness-foot").textContent = "Awaiting device reading";
+        $("status-banner").className = "status-banner";
+        $("status-mark").textContent = "…";
+        $("status-message").innerHTML = "<strong>Waiting for ESP32 measurement</strong> — selected sheet is ready for inspection.";
+        $("updated-at").textContent = "NO READING";
+        $("activity-list").innerHTML = '<div class="activity-row"><i class="bullet"></i><span>Waiting for a measurement from ESP32</span><time>—</time></div>';
+        $("reading-source").textContent = "—";
+        $("device-state").textContent = "AWAITING READING";
+        $("range-marker").style.left = "50%";
+        return;
+      }
+      const length = measurement.lengthMm ?? spec.lengthMm;
+      const breadth = measurement.breadthMm ?? spec.breadthMm;
+      const area = measurement.areaM2 ?? (length * breadth / 1000000);
+      const thickness = measurement.measuredThicknessMm;
+      const low = spec.targetThicknessMm - spec.toleranceMm;
+      const high = spec.targetThicknessMm + spec.toleranceMm;
+      const pass = thickness >= low && thickness <= high;
+      $("length-value").textContent = format(length);
+      $("breadth-value").textContent = format(breadth);
+      $("area-value").textContent = Number(area).toFixed(3);
+      $("thickness-value").textContent = format(thickness);
+      $("thickness-foot").textContent = pass ? "Within assigned range" : "Outside assigned range";
+      $("status-banner").className = `status-banner ${pass ? "pass" : "fail"}`;
+      $("status-mark").textContent = pass ? "✓" : "!";
+      $("status-message").innerHTML = pass
+        ? `<strong>PASS</strong> — ${format(thickness)} mm is within the ${format(low)}–${format(high)} mm range for sheet ${escapeHtml(state.sheetNumber)}.`
+        : `<strong>FAIL</strong> — ${format(thickness)} mm is outside the ${format(low)}–${format(high)} mm range for sheet ${escapeHtml(state.sheetNumber)}.`;
+      const date = new Date(measurement.measuredAt);
+      const time = Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString();
+      $("updated-at").textContent = Number.isNaN(date.getTime()) ? "JUST RECEIVED" : date.toLocaleTimeString();
+      $("activity-list").innerHTML = `<div class="activity-row"><i class="bullet" style="background:${pass ? "var(--teal)" : "var(--red)"}"></i><span>${pass ? "Thickness within tolerance" : "Thickness out of tolerance"}</span><time>${escapeHtml(time)}</time></div>`;
+      $("reading-source").textContent = escapeHtml(measurement.source || "ESP32");
+      $("device-state").textContent = measurement.source === "Demo" ? "DEMO READING" : "MEASUREMENT RECEIVED";
+      const spread = Math.max(spec.toleranceMm * 4, 1);
+      const position = Math.max(2, Math.min(98, 50 + ((thickness - spec.targetThicknessMm) / spread) * 50));
+      $("range-marker").style.left = `${position}%`;
+      $("range-marker").style.background = pass ? "var(--teal)" : "var(--red)";
+    }
+
+    function format(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—";
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    }
+    let toastTimer;
+    function showToast(message) {
+      $("toast").textContent = message;
+      $("toast").classList.remove("hidden");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => $("toast").classList.add("hidden"), 4500);
+    }
+    function updateClock() {
+      $("clock").textContent = new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    }
+    updateClock();
+    window.setInterval(updateClock, 30000);
+  </script>
+</body>
+</html>

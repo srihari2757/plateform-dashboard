@@ -1,0 +1,12 @@
+{
+  "name": "plateform-sheet-qc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sheet thickness quality-control dashboard with ESP32 measurement ingestion",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
