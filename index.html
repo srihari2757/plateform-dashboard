@@ -113,8 +113,8 @@
     .lookup-form { display: flex; gap: 8px; align-items: flex-end; }
     .field { display: grid; gap: 6px; }
     .field label { color: #8ea3a3; font: 10px var(--mono); letter-spacing: .04em; }
-    .field input { width: 150px; height: 41px; border: 1px solid #35464c; border-radius: 5px; padding: 0 11px; outline: 0; color: var(--text); background: #111c24; font: 13px var(--mono); }
-    .field input:focus { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(98, 221, 193, .1); }
+    .field input, .field select { width: 150px; height: 41px; border: 1px solid #35464c; border-radius: 5px; padding: 0 11px; outline: 0; color: var(--text); background: #111c24; font: 13px var(--mono); }
+    .field input:focus, .field select:focus { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(98, 221, 193, .1); }
     .lookup-form .primary-btn { min-height: 41px; padding: 0 15px; font-size: 12px; }
     .error { min-height: 15px; margin-top: 5px; color: var(--red); font-size: 11px; }
     .status-banner { display: flex; align-items: center; gap: 11px; margin-bottom: 19px; border: 1px solid var(--line); border-radius: 7px; padding: 12px 15px; background: rgba(255,255,255,.018); color: #a8b9b8; font-size: 12px; }
@@ -124,7 +124,7 @@
     .status-banner.pass .status-mark { color: var(--teal); background: rgba(98, 221, 193, .13); }
     .status-banner.fail { border-color: rgba(255, 132, 123, .24); }
     .status-banner.fail .status-mark { color: var(--red); background: rgba(255, 132, 123, .12); }
-    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; }
     .stat-card, .detail-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
     .stat-card { min-height: 134px; padding: 16px 17px 14px; }
     .stat-head { display: flex; justify-content: space-between; color: #8ca09f; font-size: 11px; }
@@ -181,7 +181,7 @@
       .lookup-card { align-items: flex-start; flex-direction: column; padding: 17px; }
       .lookup-form { width: 100%; }
       .field { flex: 1; }
-      .field input { width: 100%; }
+      .field input, .field select { width: 100%; }
       .lookup-form .primary-btn { padding: 0 11px; }
       .stats { gap: 9px; }
       .stat-card { min-height: 120px; padding: 13px; }
@@ -207,7 +207,7 @@
       <div class="intro-copy">
         <div class="eyebrow">Sheet quality control · 01 / Overview</div>
         <h1>Every sheet.<br><span>In spec.</span></h1>
-        <p>One clear view of every sheet on your line. Enter a sheet number to see its assigned dimensions and target thickness, then compare the ESP measurement against a ±2 mm tolerance — as it arrives.</p>
+        <p>One clear view of every sheet on your line. Enter a sheet number to see its assigned dimensions and target thickness, then compare the ESP measurement against an inclusive ±1 mm tolerance — as it arrives.</p>
         <div class="intro-actions">
           <button class="primary-btn" id="start-btn">Open quality dashboard <span aria-hidden="true">→</span></button>
           <small>LIVE MEASUREMENTS · ESP32 READY</small>
@@ -266,12 +266,15 @@
         <section class="lookup-card" aria-labelledby="lookup-title">
           <div class="lookup-copy">
             <h3 id="lookup-title">Which sheet are we checking?</h3>
-            <p>Enter the unique sheet number. Its target thickness and dimensions are assigned from your spec list.</p>
+            <p>Select sheet material 4 or 13. Its target thickness and dimensions are assigned from the configured specification.</p>
           </div>
           <form class="lookup-form" id="lookup-form">
             <div class="field">
-              <label for="sheet-number">SHEET NUMBER</label>
-              <input id="sheet-number" name="sheetNumber" inputmode="numeric" pattern="[0-9]+" placeholder="e.g. 4 or 13" required>
+              <label for="sheet-number">SHEET MATERIAL NUMBER</label>
+              <select id="sheet-number" name="sheetNumber" required>
+                <option value="4">4</option>
+                <option value="13">13</option>
+              </select>
               <div class="error" id="lookup-error" aria-live="polite"></div>
             </div>
             <button type="submit" class="primary-btn">Inspect sheet <span aria-hidden="true">→</span></button>
@@ -300,9 +303,14 @@
               <div class="stat-foot">Calculated from dimensions</div>
             </article>
             <article class="stat-card">
-              <div class="stat-head"><span>Measured thickness</span><span class="stat-icon" aria-hidden="true">⟂</span></div>
+              <div class="stat-head"><span>Incoming ESP32 value</span><span class="stat-icon" aria-hidden="true">⟂</span></div>
               <div class="stat-value"><span id="thickness-value">—</span><span class="stat-unit">mm</span></div>
               <div class="stat-foot" id="thickness-foot">Awaiting device reading</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span>Deviation from desired</span><span class="stat-icon" aria-hidden="true">Δ</span></div>
+              <div class="stat-value"><span id="deviation-value">—</span><span class="stat-unit">mm</span></div>
+              <div class="stat-foot">Incoming value − desired thickness</div>
             </article>
           </section>
           <div class="details-grid">
@@ -313,7 +321,7 @@
               <div class="spec-row"><span>Assigned dimensions</span><b id="assigned-dimensions">—</b></div>
               <div class="range-track"><span class="range-marker" id="range-marker"></span></div>
               <div class="range-labels"><span id="range-low">LOW</span><span class="target">TARGET <span id="range-target">—</span></span><span id="range-high">HIGH</span></div>
-              <p class="range-note">PASS when the measured thickness is within the assigned target ±2 mm. The tolerance limits are inclusive.</p>
+              <p class="range-note">PASS when the incoming ESP32 value is within the desired thickness ±1 mm. Both limits are inclusive.</p>
             </article>
             <article class="detail-card activity">
               <div class="card-heading"><h3>Measurement activity</h3><span id="updated-at">NO READING</span></div>
@@ -343,14 +351,22 @@
     $("lookup-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       $("lookup-error").textContent = "";
-      const raw = $("sheet-number").value.trim();
-      if (!/^\d+$/.test(raw)) {
-        $("lookup-error").textContent = "Enter a whole-number sheet ID.";
-        return;
-      }
+      const raw = $("sheet-number").value;
       const spec = state.specs[raw];
       if (!spec) {
-        $("lookup-error").textContent = `Sheet ${raw} has no assigned specification. Add it to the server's sheet list.`;
+        $("lookup-error").textContent = "Choose sheet material number 4 or 13.";
+        return;
+      }
+      try {
+        const response = await fetch("/api/selection", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sheetNumber: raw }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `Selection failed (${response.status})`);
+      } catch (error) {
+        $("lookup-error").textContent = error.message || "Could not update the selected sheet.";
         return;
       }
       state.sheetNumber = raw;
@@ -369,6 +385,11 @@
         const response = await fetch("/api/specs", { cache: "no-store" });
         if (!response.ok) throw new Error(`Specs unavailable (${response.status})`);
         state.specs = await response.json();
+        const selectionResponse = await fetch("/api/selection", { cache: "no-store" });
+        if (!selectionResponse.ok) throw new Error(`Selection unavailable (${selectionResponse.status})`);
+        const selection = await selectionResponse.json();
+        if (!state.specs[selection.sheetNumber]) throw new Error("Server has an unsupported sheet selection.");
+        $("sheet-number").value = selection.sheetNumber;
         $("connection-label").textContent = "SERVER CONNECTED";
         $("side-connection").textContent = "Server connected";
       } catch (error) {
@@ -383,7 +404,7 @@
       const spec = state.spec;
       const low = spec.targetThicknessMm - spec.toleranceMm;
       const high = spec.targetThicknessMm + spec.toleranceMm;
-      $("spec-sheet").textContent = `SHEET ${state.sheetNumber.padStart(2, "0")}`;
+      $("spec-sheet").textContent = `SHEET MATERIAL ${state.sheetNumber}`;
       $("target-value").textContent = `${format(spec.targetThicknessMm)} mm`;
       $("range-value").textContent = `${format(low)} – ${format(high)} mm`;
       $("assigned-dimensions").textContent = `${format(spec.lengthMm)} × ${format(spec.breadthMm)} mm`;
@@ -416,6 +437,7 @@
         $("breadth-value").textContent = "—";
         $("area-value").textContent = "—";
         $("thickness-value").textContent = "—";
+        $("deviation-value").textContent = "—";
         $("thickness-foot").textContent = "Awaiting device reading";
         $("status-banner").className = "status-banner";
         $("status-mark").textContent = "…";
@@ -433,11 +455,13 @@
       const thickness = measurement.measuredThicknessMm;
       const low = spec.targetThicknessMm - spec.toleranceMm;
       const high = spec.targetThicknessMm + spec.toleranceMm;
-      const pass = thickness >= low && thickness <= high;
+      const deviation = thickness - spec.targetThicknessMm;
+      const pass = Math.abs(deviation) <= spec.toleranceMm;
       $("length-value").textContent = format(length);
       $("breadth-value").textContent = format(breadth);
       $("area-value").textContent = Number(area).toFixed(3);
       $("thickness-value").textContent = format(thickness);
+      $("deviation-value").textContent = `${deviation > 0 ? "+" : ""}${format(deviation)}`;
       $("thickness-foot").textContent = pass ? "Within assigned range" : "Outside assigned range";
       $("status-banner").className = `status-banner ${pass ? "pass" : "fail"}`;
       $("status-mark").textContent = pass ? "✓" : "!";

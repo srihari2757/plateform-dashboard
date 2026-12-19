@@ -1,13 +1,13 @@
 # Plateform — Sheet quality control
 
-A no-dependency Node.js dashboard for looking up sheet specifications and comparing ESP32 thickness readings against the assigned target (inclusive ±2 mm). The first page explains the workflow; **Open quality dashboard** takes the operator to the sheet lookup.
+A no-dependency Node.js dashboard for looking up sheet specifications and comparing ESP32 thickness readings against the assigned target (inclusive ±1 mm). The first page explains the workflow; **Open quality dashboard** takes the operator to the sheet lookup.
 
 ## Run locally
 
 1. Install Node.js 18 or newer.
 2. In this folder, run `npm start`.
 3. Open `http://localhost:3000`.
-4. Choose a configured sheet number, such as `4`, then send a device reading to see it update. The dashboard polls the server every two seconds.
+4. Select sheet material `4` or `13`, then send a device reading to see it update. The dashboard polls the server every two seconds.
 
 To try the UI without an ESP32, use this request after selecting a sheet:
 
@@ -15,23 +15,24 @@ To try the UI without an ESP32, use this request after selecting a sheet:
 Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/demo?sheetNumber=4"
 ```
 
-The demo reading is deliberately `target + 1.1 mm`, so it passes. The browser displays a clear waiting state until a reading is received.
+The demo reading equals the selected sheet's desired thickness, so it passes. The browser displays a clear waiting state until a reading is received.
 
 ## Configure sheet specifications
 
-Edit the `SPECS` object in `server.js`. Each key is a unique whole-number sheet ID, and each entry defines its assigned length, breadth, and target thickness in millimeters:
+Only sheet materials `4` and `13` are configured. Their desired thicknesses and inclusive passing ranges are:
 
-```js
-"4": { lengthMm: 1000, breadthMm: 500, targetThicknessMm: 10 }
-```
+| Sheet material | Desired thickness | Inclusive PASS range |
+| --- | ---: | ---: |
+| 4 | 3 mm | 2.0–4.0 mm |
+| 13 | 6 mm | 5.0–7.0 mm |
 
-The tolerance is `±2 mm` for every sheet. Change the `TOLERANCE_MM` constant if your process needs a different limit. A measurement exactly on either limit passes.
+The tolerance is `±1 mm`; a measurement exactly on either limit passes. Other sheet numbers are rejected by both the dashboard and API.
 
 The server stores the latest measurement for each sheet in `data.json`. That file is created automatically and is ignored by Git. Set `DATA_FILE` to an absolute path if your host provides a persistent-disk mount.
 
 ## Connect the ESP32
 
-Send one JSON `POST` to `/api/measurements` each time the ESP32 has a completed measurement. The server validates the sheet ID and thickness, attaches the assigned dimensions when the device omits them, calculates area in m² if needed, and saves the latest reading.
+Select the sheet material in the dashboard first. The server tracks that selection. Send one JSON `POST` to `/api/measurements` each time the ESP32 has a completed thickness reading. `sheetNumber` is optional: when omitted, the server uses the currently selected sheet; when present, it must be `4` or `13` and identifies the reading's sheet.
 
 ```http
 POST /api/measurements
@@ -39,14 +40,13 @@ Content-Type: application/json
 X-Device-Key: your-device-key
 
 {
-  "sheetNumber": 4,
-  "measuredThicknessMm": 10.7,
-  "lengthMm": 1000,
-  "breadthMm": 500
+  "measuredThicknessMm": 3.2
 }
 ```
 
-`sheetNumber` and `measuredThicknessMm` are required. `lengthMm`, `breadthMm`, `areaM2`, and `measuredAt` (ISO 8601) are optional. If dimensions are omitted, the configured sheet dimensions are used. If area is omitted, it is calculated as `lengthMm × breadthMm / 1,000,000`.
+`measuredThicknessMm` is the required incoming ESP32 thickness value in millimeters. The server compares it with the selected sheet's desired thickness and returns/stores the desired thickness, `deviationMm` (incoming minus desired), and `pass` status. `sheetNumber`, `lengthMm`, `breadthMm`, `areaM2`, and `measuredAt` (ISO 8601) are optional. If dimensions are omitted, the configured sheet dimensions are used. If area is omitted, it is calculated as `lengthMm × breadthMm / 1,000,000`.
+
+The dashboard synchronizes its selection with `POST /api/selection` using `{"sheetNumber":"4"}` or `{"sheetNumber":"13"}`. `GET /api/selection` reports the current selection.
 
 The server responds with `201` and the saved measurement, or an explanatory `4xx` JSON error for invalid input. The device may instead send `Authorization: Bearer your-device-key`.
 
@@ -61,7 +61,7 @@ HTTPClient http;
 http.begin("https://YOUR-SERVICE.onrender.com/api/measurements");
 http.addHeader("Content-Type", "application/json");
 http.addHeader("X-Device-Key", DEVICE_API_KEY);
-String body = "{\"sheetNumber\":4,\"measuredThicknessMm\":10.7,\"lengthMm\":1000,\"breadthMm\":500}";
+String body = "{\"measuredThicknessMm\":3.2}";
 int status = http.POST(body);
 String response = http.getString();
 http.end();
@@ -87,6 +87,8 @@ The included `data.json` file is suitable for local testing and a single long-ru
 | --- | --- | --- |
 | `GET` | `/api/health` | Server health check |
 | `GET` | `/api/specs` | Read configured sheet specifications |
+| `GET` | `/api/selection` | Read the currently selected sheet material |
+| `POST` | `/api/selection` | Select sheet material `4` or `13` |
 | `GET` | `/api/measurements/:sheetNumber` | Read the latest measurement (`null` if none yet) |
 | `POST` | `/api/measurements` | Save an ESP32 reading; requires device key when configured |
 | `POST` | `/api/demo?sheetNumber=4` | Save a passing sample reading for UI testing |

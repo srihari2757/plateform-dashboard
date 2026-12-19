@@ -7,17 +7,15 @@ const HOST = "0.0.0.0";
 const DEVICE_API_KEY = process.env.DEVICE_API_KEY || "";
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
 const MAX_BODY_BYTES = 16 * 1024;
-const TOLERANCE_MM = 2;
+const TOLERANCE_MM = 1;
 
-// Edit these values to match the unique target specification for each sheet.
 const SPECS = {
-  "1": { lengthMm: 1200, breadthMm: 600, targetThicknessMm: 8 },
-  "4": { lengthMm: 1000, breadthMm: 500, targetThicknessMm: 10 },
-  "13": { lengthMm: 1500, breadthMm: 750, targetThicknessMm: 12 },
-  "21": { lengthMm: 1800, breadthMm: 900, targetThicknessMm: 15 },
+  "4": { lengthMm: 1000, breadthMm: 500, targetThicknessMm: 3 },
+  "13": { lengthMm: 1500, breadthMm: 750, targetThicknessMm: 6 },
 };
 
 let measurements = loadMeasurements();
+let selectedSheetNumber = "4";
 let writeQueue = Promise.resolve();
 
 function loadMeasurements() {
@@ -76,13 +74,16 @@ function parseMeasurement(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { error: "JSON object required." };
   }
-  const sheetNumber = String(input.sheetNumber ?? "").trim();
-  if (!/^\d+$/.test(sheetNumber)) return { error: "sheetNumber must be a whole-number sheet ID." };
-  if (!SPECS[sheetNumber]) return { error: `No specification is configured for sheet ${sheetNumber}.` };
+  const sheetNumber = input.sheetNumber === undefined
+    ? selectedSheetNumber
+    : String(input.sheetNumber).trim();
+  if (!/^(4|13)$/.test(sheetNumber)) {
+    return { error: "Choose sheet material number 4 or 13." };
+  }
 
   const measuredThicknessMm = Number(input.measuredThicknessMm);
   if (!Number.isFinite(measuredThicknessMm) || measuredThicknessMm <= 0 || measuredThicknessMm > 1000) {
-    return { error: "measuredThicknessMm must be a positive number no greater than 1000." };
+    return { error: "measuredThicknessMm must be a positive thickness in mm no greater than 1000." };
   }
 
   const values = { sheetNumber, measuredThicknessMm };
@@ -128,6 +129,27 @@ async function handle(request, response) {
     sendJson(response, 200, specs);
     return;
   }
+  if (request.method === "GET" && url.pathname === "/api/selection") {
+    sendJson(response, 200, { sheetNumber: selectedSheetNumber });
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/api/selection") {
+    let input;
+    try {
+      input = await readJson(request);
+    } catch (error) {
+      if (!response.headersSent) sendJson(response, error.status || 400, { error: error.message });
+      return;
+    }
+    const sheetNumber = String(input && input.sheetNumber !== undefined ? input.sheetNumber : "").trim();
+    if (!/^(4|13)$/.test(sheetNumber)) {
+      sendJson(response, 400, { error: "Choose sheet material number 4 or 13." });
+      return;
+    }
+    selectedSheetNumber = sheetNumber;
+    sendJson(response, 200, { sheetNumber: selectedSheetNumber });
+    return;
+  }
   if (request.method === "GET" && url.pathname.startsWith("/api/measurements/")) {
     const sheetNumber = decodeURIComponent(url.pathname.slice("/api/measurements/".length));
     if (!SPECS[sheetNumber]) {
@@ -167,6 +189,10 @@ async function handle(request, response) {
     if (measurement.areaM2 === undefined) {
       measurement.areaM2 = (measurement.lengthMm * measurement.breadthMm) / 1000000;
     }
+    measurement.desiredThicknessMm = spec.targetThicknessMm;
+    measurement.toleranceMm = TOLERANCE_MM;
+    measurement.deviationMm = measurement.measuredThicknessMm - spec.targetThicknessMm;
+    measurement.pass = Math.abs(measurement.deviationMm) <= TOLERANCE_MM;
     measurements = { ...measurements, [measurement.sheetNumber]: measurement };
     try {
       await persistMeasurements(measurements);
@@ -191,10 +217,14 @@ async function handle(request, response) {
       lengthMm: spec.lengthMm,
       breadthMm: spec.breadthMm,
       areaM2: (spec.lengthMm * spec.breadthMm) / 1000000,
-      measuredThicknessMm: Number((spec.targetThicknessMm + 1.1).toFixed(2)),
+      measuredThicknessMm: spec.targetThicknessMm,
       measuredAt: new Date().toISOString(),
       source: "Demo",
     };
+    measurement.desiredThicknessMm = spec.targetThicknessMm;
+    measurement.toleranceMm = TOLERANCE_MM;
+    measurement.deviationMm = 0;
+    measurement.pass = true;
     measurements = { ...measurements, [sheetNumber]: measurement };
     try {
       await persistMeasurements(measurements);
